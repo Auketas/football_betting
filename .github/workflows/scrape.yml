@@ -25,14 +25,8 @@ jobs:
           libxml2-dev \
           libssl-dev
 
-      - name: Install base dependencies
-        run: Rscript -e 'install.packages(c("dplyr","openxlsx","tidyverse", "httr", "jsonlite", "assertthat", "fs", "lubridate", "xml2", "stringr", "readr", "rvest", "tictoc", "chromote","R.utils"), repos = "https://cloud.r-project.org")'
-
-      - name: Install rvest
-        run: Rscript -e 'install.packages("rvest", repos = "https://cloud.r-project.org")'
-
-      - name: Check installed packages
-        run: Rscript -e 'print(installed.packages()[, "Package"])'
+      - name: Restore R packages (renv)
+        uses: r-lib/actions/setup-renv@v2
 
       - name: Run daily scraper
         run: Rscript code/scrape/daily_scraper.R
