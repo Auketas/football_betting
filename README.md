@@ -7,6 +7,16 @@ true win probability is higher than the bookmakers' odds imply.
 > **Status:** experimental. Backtests (see below) show a possible edge for the v2 model, but it has not been
 > validated out of sample. The live pipeline exists to collect that evidence. Nothing here is betting advice.
 
+## Data source and live results
+
+Odds are taken from [betexplorer.com](https://www.betexplorer.com). Only aggregated summary statistics per game and
+outcome are stored (best odds, spread across bookmakers, number of bookmakers), not the pages themselves. The data is
+collected for personal research.
+
+Live record of the logged bets (`results/bets_log.csv`, 2026-10-14 to 2026-12-16, flat 1-unit stakes): 321 bets settled,
+**-50.4 units, ROI about -15.7%**. This is well below the +8.7% seen in the backtest below, which is the reason the live
+log exists. 321 bets is still a small sample, and 97 further bets are unsettled (see known issues).
+
 ## Overview
 
 ```
@@ -108,8 +118,11 @@ procedure produced each row.
 
 ### Setup
 
-R packages: `dplyr`, `keras`, `tensorflow`, plus the scraping packages (`rvest`, `chromote`, `httr`, `lubridate`,
-`openxlsx`, `assertthat`, `tictoc`, `R.utils`). TensorFlow runs from a Python virtualenv; the scripts use `RETICULATE_PYTHON`
+R packages are managed with [renv](https://rstudio.github.io/renv/): open the project in R and run
+`renv::restore()` to install the versions pinned in `renv.lock` (R 4.3.1). After adding a package, run `renv::snapshot()`
+and commit the lockfile. The GitHub Actions workflows restore from the same lockfile (`r-lib/actions/setup-renv`).
+The main packages are `dplyr`, `keras`, `tensorflow` and the scraping packages (`rvest`, `chromote`, `httr`,
+`lubridate`, `openxlsx`, `assertthat`, `tictoc`, `R.utils`). TensorFlow runs from a Python virtualenv; the scripts use `RETICULATE_PYTHON`
 if set, otherwise `~/tfenv` (`%USERPROFILE%\tfenv\Scripts\python.exe` on Windows). Create it with
 `python -m venv ~/tfenv && ~/tfenv/Scripts/python -m pip install "tensorflow-cpu==2.15.0" "numpy<2"`
 (use a short path on Windows, long paths break the TensorFlow install). The scrape workflow (`scrape.yml`) only scrapes;
@@ -147,3 +160,20 @@ data/model/                    train.rds / test.rds (built by write_to_train_tes
 data/log/scraper_log.xlsx      scraper run log
 results/                       bets_log.csv, predictions_log.csv, backtest outputs, plots
 ```
+
+## Known issues and next steps
+
+- **Unsettled bets.** 97 logged bets have no result yet. Most are October-November games in the Japanese leagues (plus
+  some Romania and Mexico), so `code/model/update_bet_results.R` probably fails to match results for those leagues.
+  To be diagnosed.
+- **Live results are negative** (see above). Next step: compare the live bets against the backtest assumptions
+  (final-snapshot odds, best-bookmaker odds that may not be obtainable, rule chosen after seeing the data).
+- **No out-of-sample validation yet.** The betting rule was selected on the same data it was tested on; only the live log
+  is out of sample.
+- **Data coverage.** Many games have few observations and about 10% of past games never get a result.
+- **Storage.** Data is kept in CSV/Excel files committed to git; a database would be the next step if volume grows.
+- **Repository size.** Model outputs (`.rds`) are committed, and the daily bot commits dominate the history.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
